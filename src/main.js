@@ -1648,7 +1648,7 @@ function stepParticles(dt){
 
 /* ---------- Choques: el planeta y las rocas destruyen la nave. Reaparece sola, con unos segundos de gracia ---------- */
 const SHIP_PTS=[new V3(0,0,-3),WING_L,WING_R,new V3(0,-.3,.7),new V3(0,.6,.55)];
-const CRASH_TIME=2.6,GRACE=2.4;
+const CRASH_TIME=2.6,GRACE=2.4,GRACIA_PISO=30;
 const crashMsg=$('#crashMsg'),warnEl=$('#warn');
 const CRASH_TEXT={combate:'Nave destruida',suelo:'Te estrellaste contra el planeta',mar:'Te estrellaste contra el mar',sector:'Saliste del sector'};
 let warning=false,thinWarn=false,warnT=0,beepT=0,puffT=0;
@@ -1733,8 +1733,12 @@ function groundCheck(dt){
   GU.uOla.value.y+=(rasante-GU.uOla.value.y)*(1-Math.exp(-7*dt));
   const pr=S.r,pg=S.g,pb=S.b;
   if(inv>0){
-    if(ship.alt<6){
-      p.setLength(PLANET_R+g+6);ship.alt=6;
+    /* Durante la gracia el suelo no mata, pero tampoco puede dejar la nave pegada a una ladera: antes la
+       sostenía a 6 m, rozando, y al terminarse la gracia el primer roce de un ala la destruía, sin aviso
+       (el aviso de terreno estaba apagado en la gracia). Era el choque a los 2,6 s de la Batalla campal.
+       Ahora la levanta a GRACIA_PISO metros y le saca la caída, así sale de la gracia con margen. */
+    if(ship.alt<GRACIA_PISO){
+      p.setLength(PLANET_R+g+GRACIA_PISO);ship.alt=GRACIA_PISO;
       const vr=ship.vel.dot(U);if(vr<0)ship.vel.addScaledVector(U,-vr);
     }
   }else{
@@ -1752,7 +1756,7 @@ function groundCheck(dt){
   warnT-=dt;
   if(warnT<=0){ // mira dónde va a estar la nave en los próximos 2 segundos
     warnT=.1;warning=false;
-    if(inv<=0&&ship.speed>12){
+    if(ship.speed>12){ // también en la gracia: es cuando más hace falta saber que adelante hay una ladera
       const v=ship.vel;
       for(let t=.7;t<2.3;t+=.75){
         _a.copy(p).addScaledVector(v,t);
@@ -3693,6 +3697,11 @@ function startRun(mode,diff,missionId){
        pide, y eso la dejaba 356 m por encima de su formación: desde ahí los aliados quedaban a 400 m y no se
        veían. Así que después de orientarla se la clava en el lugar exacto que le toca en la cuña. */
     ship.pos.copy(_bs);
+    /* El lugar en la cuña se calcula con el suelo de ese punto, pero la salida puede caer en un valle con
+       laderas más altas adelante: la nave quedaba por debajo y se estrellaba al terminar la gracia. Si el
+       terreno de los próximos 900 m es más alto, se sube lo justo para pasarlo con 80 m de margen. */
+    const _bmin=PLANET_R+clearance(_bu,fwd)+80;
+    if(ship.pos.length()<_bmin)ship.pos.setLength(_bmin);
     ship.alt=ship.pos.length()-PLANET_R-heightAt(_bu.x,_bu.y,_bu.z,0);
     shipGroup.position.copy(ship.pos);
     refrescarMarcadorBat();
