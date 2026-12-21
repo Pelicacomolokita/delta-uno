@@ -5,10 +5,11 @@ const DEG = Math.PI / 180;
 // ×2 y no ×1,5: el crucero del caza también se duplicó (65 → 130 m/s), y la persecución necesita que un caza
 // enemigo atacando vaya a la par de tu crucero, como antes. Con ×1,5 nadie te alcanzaba.
 // punteria: 1 = la de la dificultad; más alto apunta mejor.
+// area: metros; el tiro que pasa así de cerca igual hace parte del daño (la pesada).
 
 export const ENEMY_DEF = {
   caza: { name: 'Caza', hp: 3, patrol: 96, attack: 132, turn: 1.05, hit: 3.6, range: 480, cone: Math.cos(7 * DEG), burstN: 3, coolA: 1.7, coolB: 1.2, dmg: 9, punteria: 1, breakDist: 90, score: 100, drop: .35, boom: 9, scale: 1 },
-  pesada: { name: 'Pesada', hp: 12, patrol: 72, attack: 92, turn: .55, hit: 7.4, range: 550, cone: Math.cos(8.5 * DEG), burstN: 4, coolA: 2.4, coolB: 1.2, dmg: 16, punteria: .7, breakDist: 150, score: 400, drop: 1, boom: 20, scale: 2.1 },
+  pesada: { name: 'Pesada', hp: 12, patrol: 72, attack: 92, turn: .55, hit: 7.4, range: 550, cone: Math.cos(8.5 * DEG), burstN: 4, coolA: 2.4, coolB: 1.2, dmg: 16, punteria: .7, area: 9, breakDist: 150, score: 400, drop: 1, boom: 20, scale: 2.1 },
   interceptor: { name: 'Interceptor', hp: 2, patrol: 124, attack: 196, turn: 1.35, hit: 3.2, range: 440, cone: Math.cos(6 * DEG), burstN: 2, coolA: 1.3, coolB: .8, dmg: 7, punteria: 1.3, breakDist: 175, breakTime: 2.6, score: 150, drop: .3, boom: 8, scale: .9 },
   /* Dron: dejó de ser kamikaze. Ahora vuela en enjambre y dispara, y el enjambre tira junto (enjambre: true
      sincroniza la ráfaga de todos los drones del grupo). Pegan poco de a uno —3 contra los 12 del choque de

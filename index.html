@@ -142,6 +142,10 @@
             <h3>Sensibilidad</h3>
             <div class="seg" data-key="sens"><button id="optSensS" type="button" data-val="suave">Suave</button><button id="optSensM" type="button" data-val="media">Media</button><button id="optSensF" type="button" data-val="rapida">Rápida</button></div>
           </section>
+          <section class="opt" id="optVuelo">
+            <h3>Cómo vuela la nave</h3>
+            <p>Arriba de 600 m subir cuesta velocidad; pasando 1.300 m, bajá. Muy lento, te hundís. Blanco y misil: solo lo que tenés adelante, a la vista y de tu zona.</p>
+          </section>
           <section class="opt">
             <h3>Intro de la productora</h3>
             <div class="seg" data-key="intro"><button type="button" data-val="true">Sí</button><button type="button" data-val="false">No</button></div>
@@ -211,6 +215,7 @@
         <div id="menuHead">
           <h1>Delta Uno <span id="ver"></span></h1>
           <div id="menuTools">
+            <button id="novBtn" type="button">Novedades</button>
             <button id="feedbackBtn" class="feedback" type="button" hidden>Dar tu opinión</button>
             <button id="menuGear" type="button">Ajustes</button>
           </div>
@@ -266,6 +271,12 @@
       </div>
     </div>
 
+    <div id="nov" role="dialog" aria-label="Novedades de la versión" hidden>
+      <div id="novBody">
+        <div id="novHead"><h2>Novedades</h2><button id="novClose" type="button">Cerrar</button></div>
+        <div id="novText"></div>
+      </div>
+    </div>
     <div id="brief" role="dialog" aria-label="Preparar la salida" hidden>
       <div id="briefBody">
         <div id="prepTabs" role="tablist">
