@@ -3786,9 +3786,12 @@ function stepWaves(){
 }
 
 /* Carrera: anillos */
-const RING_N=12,RING_R=17;
+/* RING_R: radio de los anillos (carrera y misiones). Es lo único que hay que tocar para agrandarlos o achicarlos:
+   el dibujo y el cruce salen de acá. Era 17 m; a 130 m/s el agujero de 34 m se cruza en un cuarto de segundo y
+   Santiago (21/12) dijo que cuesta embocarle. Con 30 m el agujero mide 60 m, con casi el triple de superficie. */
+const RING_N=12,RING_R=30;
 const ringsGroup=new T.Group();ringsGroup.visible=false;scene.add(ringsGroup);
-const ringGeo=new T.TorusGeometry(RING_R,1.25,8,48);
+const ringGeo=new T.TorusGeometry(RING_R,RING_R*.075,8,64); // el grosor crece con el anillo
 const ringMatNext=new T.MeshBasicMaterial({color:0xffcf6e}),ringMatRest=new T.MeshBasicMaterial({color:0x86f2e4,transparent:true,opacity:.4,depthWrite:false});
 const course=[];
 function buildCourse(){
