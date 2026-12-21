@@ -31,6 +31,10 @@ Comparada con la 0.12.0, la última versión publicada.
 - Salís detrás de los tuyos, que cargan en formación; un arco en pantalla marca de dónde te pegan.
 - Cuatro escoltas de la Guardia vuelan con vos y atacan el blanco que elegís. Sin blanco elegido, te defienden de lo que se acerca. Si caen, reaparecen detrás tuyo.
 
+## Carrera y misiones
+
+- Los anillos son mucho más grandes: el hueco pasa de 34 a 60 m, así que cuesta menos embocarlos.
+
 ## Mundo
 
 - El planeta es seis veces más grande, con las 7 regiones ubicadas y texturas en el terreno.

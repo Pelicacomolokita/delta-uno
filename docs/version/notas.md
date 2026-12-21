@@ -20,7 +20,7 @@ En Brasil, Indonesia, Singapur y Tailandia, Android puede no dejar instalarla to
 
 ## Qué tiene esta demo
 
-- Cuatro modos: Conquista (liberar 6 zonas), Supervivencia (oleadas), Vuelo libre y Carrera (12 anillos).
+- Cinco modos: Conquista (liberar 6 zonas), Supervivencia (oleadas), Vuelo libre, Carrera (12 anillos) y Batalla campal (tres bandos).
 - Cuatro dificultades: Fácil, Medio, Difícil y Extremo.
 - Enemigos: cazas, pesadas, interceptores, drones, torretas, lanzamisiles y una nave nodriza.
 - Controles táctiles, teclado y mouse, y mando, todos configurables.
