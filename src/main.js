@@ -215,7 +215,12 @@ function terrain(x,y,z,lod,full){
     if(mount>0||volc>0){                        // montaña y volcán: crestas, lo más alto del planeta
       const r1=1-Math.abs(2*vn3(x*7.3*KD+13.1,y*7.3*KD+5.3,z*7.3*KD+31.9)-1),r2=1-Math.abs(2*vn3(x*15.7*KD+29.9,y*15.7*KD+41.3,z*15.7*KD+3.7)-1);
       ridge=r1*r1*.62+r2*r2*r1*.28;
-      if(lod<=64){const r3=1-Math.abs(2*vn3(x*33.1*KD+2.3,y*33.1*KD+19.1,z*33.1*KD+67.3)-1);ridge+=r3*r3*r1*r2*.10;}
+      /* La tercera cresta va en todos los anillos, no sólo en los de celda de 64 m o menos. Con el corte, los
+         anillos de 96 y 192 m dibujaban la montaña sin ella y el de 48 m con ella, así que al acercarte a unos
+         860 m la cresta cambiaba de forma de golpe: los polígonos que Santiago veía aparecer en las montañas.
+         La esfera de fondo (lod 57) y las colisiones (lod 64) ya la tenían. Cuesta un ruido más por muestra,
+         sólo en montaña y volcán. */
+      {const r3=1-Math.abs(2*vn3(x*33.1*KD+2.3,y*33.1*KD+19.1,z*33.1*KD+67.3)-1);ridge+=r3*r3*r1*r2*.10;}
       if(mount>0)h+=(150+ridge*640-h)*mount;
       if(volc>0)h+=(90+rAlto*260+ridge*(240+rAlto*300)-h)*volc;  // en una región alta, volcanes altos
     }
@@ -756,6 +761,12 @@ function stepTerrain(force){
     const st=r.s*lodK*2,cu=Math.round(u/st)*st,cv=Math.round(w/st)*st;
     if((cu!==r.cu||cv!==r.cv)&&budget>0){updateRing(r,cu,cv);budget--;}
   }
+  /* El hundido de la esfera de fondo se centra en el anillo más grueso tal como está dibujado, no en la nave.
+     Ese anillo se corre de a 384 m (x lodK), así que su borde puede quedar hasta 192 m más cerca que su alcance
+     de 3.456 m: en ese lado terminaba a 3.264 m y la esfera, centrada en la nave, recién estaba entera a
+     3.300 m. Centrada en el anillo, el círculo de 3.300 m queda siempre adentro del cuadrado del anillo. */
+  const rG=rings[rings.length-1];
+  if(!Number.isNaN(rG.cu))chartDir(rG.cu,rG.cv,GU.uCenter.value);
 }
 
 const softTex=(function(){
