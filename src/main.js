@@ -559,7 +559,8 @@ const GROUND_FS=OLA_VS+`
     float sunUp=dot(up,uSun),dayH=smoothstep(-.22,.18,sunUp);
     float l=max(dot(n,uSun),0.)*smoothstep(-.12,.08,sunUp);
     float lm=max(dot(n,uMoon),0.)*(1.-dayH);
-    c*=mix(vec3(.25,.29,.42),vec3(.35,.38,.42),dayH)+vec3(1.,.93,.82)*l*.82+vec3(.35,.42,.6)*lm*.5;
+    // noche menos oscura (dic 2026): base de noche y luz de luna más altas; antes en un teléfono no se veía el suelo
+    c*=mix(vec3(.37,.42,.58),vec3(.35,.38,.42),dayH)+vec3(1.,.93,.82)*l*.82+vec3(.35,.42,.6)*lm*.8;
     if(water>.01){ // brillo del sol sobre el mar
       vec3 wn=normalize(up+(vec3(tn(vP.xz/13.+uTime*.35),tn(vP.zy/13.-uTime*.3),tn(vP.xy/13.+uTime*.25))-.5)*.12);
       c+=vec3(1.,.94,.84)*pow(max(dot(reflect(normalize(rel),wn),uSun),0.),70.)*water*dayH*1.1;
@@ -570,7 +571,7 @@ const GROUND_FS=OLA_VS+`
       c*=1.-smoothstep(-.5,.7,m)*.6*uShadow;
     }
     if(lava>.01)c=mix(c,vec3(1.,.38,.07)*(.75+fine*.7),lava*smoothstep(.42,.58,big));
-    vec3 hz=mix(vec3(.04,.06,.12),mix(vec3(.70,.79,.88),vec3(1.,.66,.46),exp(-abs(sunUp)*6.)),dayH);
+    vec3 hz=mix(vec3(.07,.10,.18),mix(vec3(.70,.79,.88),vec3(1.,.66,.46),exp(-abs(sunUp)*6.)),dayH);
     c=mix(c,hz,(1.-exp(-dist*.00026))*mix(.35,1.,uAir));
     gl_FragColor=vec4(c,1.);
   }`;
@@ -1074,7 +1075,7 @@ function stepFlight(dt){
 
 /* ---------- Cámara de persecución: la nariz la sigue rápido, el "arriba" despacio, y así se ve la nave rotar contra el horizonte ---------- */
 let shake=0,lastFov=0;
-const _cd=new V3(),fogDay=new T.Color(.70,.79,.88),fogNight=new T.Color(.04,.06,.12);
+const _cd=new V3(),fogDay=new T.Color(.70,.79,.88),fogNight=new T.Color(.07,.10,.18);
 const _tD=new V3(),_ax=new V3();
 // Gira el vector v hacia t una fracción k del ángulo, sin pasar por cero cuando t queda del otro lado
 function turnToward(v,t,k){
@@ -1139,7 +1140,7 @@ function stepCamera(dt,time){
   GU.uTime.value=time;
   stars.material.opacity=clamp(1-sstep(-.2,.2,sunH)*air*1.2,0,1);
   if(viaLactea.visible)viaLactea.material.opacity=stars.material.opacity*.85;
-  hemi.position.copy(_cd);hemi.intensity=.28+.26*dayL;
+  hemi.position.copy(_cd);hemi.intensity=.42+.12*dayL; // de noche las naves también se tienen que ver
   sunLight.intensity=.72*dayL;
   scene.fog.color.copy(fogNight).lerp(fogDay,sstep(-.22,.18,sunH));
 }
@@ -1648,10 +1649,10 @@ function stepParticles(dt){
 
 /* ---------- Choques: el planeta y las rocas destruyen la nave. Reaparece sola, con unos segundos de gracia ---------- */
 const SHIP_PTS=[new V3(0,0,-3),WING_L,WING_R,new V3(0,-.3,.7),new V3(0,.6,.55)];
-const CRASH_TIME=2.6,GRACE=2.4,GRACIA_PISO=30;
+const CRASH_TIME=2.6,GRACE=2.4,GRACIA_PISO=30,SUELO_AVISO=35,SUELO_SIEMPRE=12;
 const crashMsg=$('#crashMsg'),warnEl=$('#warn');
 const CRASH_TEXT={combate:'Nave destruida',suelo:'Te estrellaste contra el planeta',mar:'Te estrellaste contra el mar',sector:'Saliste del sector'};
-let warning=false,thinWarn=false,warnT=0,beepT=0,puffT=0;
+let warning=false,sueloCerca=false,sueloPrev=-1e9,warnDt=0,amenazaEnCartel=false,thinWarn=false,warnT=0,beepT=0,puffT=0;
 function crash(kind){
   const out=kind==='sector'; // salir del sector de una misión: se pierde la parte, sin explosión
   if(dead>0||(inv>0&&!out))return;
@@ -1667,7 +1668,7 @@ function crash(kind){
   card.textContent=onCrash();
   crashMsg.appendChild(card);
   crashMsg.hidden=false;
-  warning=false;warnEl.hidden=true;
+  warning=false;sueloCerca=false;sueloPrev=-1e9;amenazaEnCartel=false;warnEl.hidden=true;
   hull=0;shield=0;
   lockCancel();repairT=0;camTarget=null;
 }
@@ -1753,23 +1754,40 @@ function groundCheck(dt){
     puffT=.05;_hit.copy(U).multiplyScalar(PLANET_R+g+.5);
     if(overWater)burst(_hit,2,10,.6,.5,.55,.6);else burst(_hit,2,9,.6,pr*.45,pg*.45,pb*.45);
   }
-  warnT-=dt;
+  warnT-=dt;warnDt+=dt;
   if(warnT<=0){ // mira dónde va a estar la nave en los próximos 2 segundos
     warnT=.1;warning=false;
     if(ship.speed>12){ // también en la gracia: es cuando más hace falta saber que adelante hay una ladera
       const v=ship.vel;
-      for(let t=.7;t<2.3;t+=.75){
+      /* Muestras de 0,25 s a 2,2 s. Antes empezaban en 0,7 s: a 130 km/h eso es 90 m adelante, y una ladera
+         más cerca que eso no se veía; en la prueba de dic 2026 el aviso se apagaba a 53 m del suelo y la nave
+         chocaba medio segundo después. */
+      for(let t=.25;t<2.3;t+=.35){
         _a.copy(p).addScaledVector(v,t);
         const ar=_a.length();
-        if(ar<PLANET_R+heightAt(_a.x/ar,_a.y/ar,_a.z/ar,64)+5){warning=true;break;}
+        if(ar<PLANET_R+heightAt(_a.x/ar,_a.y/ar,_a.z/ar,t<.7?0:64)+5){warning=true;break;} // de cerca, el relieve fino
       }
     }
+    /* Suelo cerca (dic 2026): el aviso de arriba mira sólo hacia donde va la velocidad, así que no salta al
+       bajar despacio, al girar cerca de una ladera ni al picar sobre una torreta y levantar tarde. En la parte
+       de torretas de la Historia la nave se estrellaba sin aviso. Salta por debajo de SUELO_AVISO metros si
+       la nave baja, o por debajo de SUELO_SIEMPRE metros aunque vaya pareja. */
+    // "baja" es lo que se acerca el suelo, no sólo lo que cae la nave: volando parejo hacia una ladera que sube
+    // la nave no cae, pero el suelo se le viene encima
+    const vBaja=sueloPrev>-1e8?(sueloPrev-ship.alt)/Math.max(warnDt,1e-3):-ship.vel.dot(U);
+    sueloPrev=ship.alt;warnDt=0;
+    sueloCerca=!warning&&ship.speed>12&&(ship.alt<SUELO_SIEMPRE||(ship.alt<SUELO_AVISO&&vBaja>2));
     thinWarn=rad-PLANET_R>CEIL_WARN;
     const hotNow=overheat>0||heat>.75;
-    warnEl.textContent=warning?'Terreno adelante':mis.warn?mis.warn:thinWarn?'Gravedad alta · Bajá':overheat>0?'Motor recalentado':'Motor caliente';
-    warnEl.hidden=!(warning||mis.warn||thinWarn||hotNow);
+    // el aviso de misil (updateThreat) usa el mismo cartel: el suelo le gana, porque el choque es más inmediato
+    if(!amenazaEnCartel||warning||sueloCerca){
+      warnEl.classList.remove('msl','blink');amenazaEnCartel=false;
+      warnEl.textContent=warning?'Terreno adelante':sueloCerca?'Suelo cerca · Subí':mis.warn?mis.warn:thinWarn?'Gravedad alta · Bajá':overheat>0?'Motor recalentado':'Motor caliente';
+      warnEl.hidden=!(warning||sueloCerca||mis.warn||thinWarn||hotNow);
+    }
   }
-  if(warning||thinWarn||mis.out){beepT-=dt;if(beepT<=0){beepT=.45;blip(920,920,.07,.03,'square');}}else beepT=0;
+  if(sueloCerca&&!warning&&!thinWarn&&!mis.out){beepT-=dt;if(beepT<=0){beepT=.8;blip(760,760,.06,.025,'square');}}
+  else if(warning||thinWarn||mis.out){beepT-=dt;if(beepT<=0){beepT=.45;blip(920,920,.07,.03,'square');}}else beepT=0;
 }
 
 /* ---------- Sonido (src/sonido.js) ---------- */
@@ -1865,6 +1883,20 @@ function tryDodge(dir){
   return true;
 }
 
+/* Consejos fijos de los mandos ("Doblar · Abajo levanta la trompa", "Dos toques: esquivar"), dic 2026.
+   Antes se iban sólo al tocar la palanca o al esquivar: quien nunca esquivaba los tenía en pantalla para
+   siempre. Ahora se van a los CONSEJOS_S segundos de cada partida, y después de CONSEJOS_PARTIDAS partidas ya
+   no aparecen. Se siguen yendo antes si usás el mando que explican. */
+const CONSEJOS_S=20,CONSEJOS_PARTIDAS=3,CONSEJOS_KEY='delta-uno-consejos';
+let consejosT=0;
+function mostrarConsejos(){
+  let n=0;try{n=+localStorage.getItem(CONSEJOS_KEY)||0;localStorage.setItem(CONSEJOS_KEY,String(n+1));}catch(e){}
+  const tags=[$('#rollTag'),$('#stickTag')];
+  clearTimeout(consejosT);
+  if(n>=CONSEJOS_PARTIDAS){tags.forEach(t=>t.classList.add('gone'));return;}
+  tags.forEach(t=>t.classList.remove('gone'));
+  consejosT=setTimeout(()=>tags.forEach(t=>t.classList.add('gone')),CONSEJOS_S*1000);
+}
 /* Palanca flotante: aparece donde apoyás el pulgar, así no hace falta mirarla */
 const zone=$('#stickZone'),stickEl=$('#stick'),knob=$('#knob'),stickTag=$('#stickTag');
 const STICK_R=58;
@@ -3482,9 +3514,14 @@ function stepEnemyMissiles(dt){
 // Aviso en pantalla: ámbar mientras te fijan (pita cada vez más rápido), rojo con un misil en camino
 const elWarn=$('#warn'),emks=[];
 for(let i=0;i<6;i++){const d=document.createElement('i');d.className='emk';d.hidden=true;$('#emks').appendChild(d);emks.push(d);}
+/* El cartel #warn es uno solo y lo usan dos: el suelo (groundCheck) y esto. Hasta dic 2026 esto lo escondía en
+   cada cuadro sin amenaza, así que el aviso de terreno se prendía y se apagaba en el mismo cuadro y nunca se
+   veía: se chocaba sin aviso. Ahora esto sólo esconde el cartel si lo había puesto él, y el suelo tiene
+   prioridad (ver amenazaEnCartel en groundCheck). */
 function updateThreat(dt){
   const inc=threat.incoming>0&&dead<=0,lk=threat.lock>0&&!inc&&dead<=0;
-  if(inc||lk){
+  if((inc||lk)&&!warning&&!sueloCerca){
+    amenazaEnCartel=true;
     elWarn.hidden=false;elWarn.classList.toggle('msl',inc);
     const txt=inc?'¡Misil! Esquivá o acelerá':'Te están fijando';
     if(elWarn.textContent!==txt)elWarn.textContent=txt;
@@ -3494,7 +3531,7 @@ function updateThreat(dt){
       if(inc)blip(2100,1800,.06,.035,'square');else blip(1300,1300,.07,.03,'square');
       elWarn.classList.toggle('blink');
     }
-  }else if(!elWarn.hidden){elWarn.hidden=true;threat.beepT=0;}
+  }else if(amenazaEnCartel){amenazaEnCartel=false;elWarn.hidden=true;elWarn.classList.remove('msl','blink');threat.beepT=0;warnT=0;}
   eMsl.forEach((m,i)=>{
     const el=emks[i];
     if(!m.on||!m.track||dead>0){if(!el.hidden)el.hidden=true;return;}
@@ -3655,10 +3692,12 @@ function setupZones(on){
   }
   curZone=null;
 }
+const BALIZAS_BATALLA=10; // en la Batalla campal, sólo las 10 enemigas más cercanas llevan baliza (ver flota.js)
 function startRun(mode,diff,missionId){
   if(run.live)endRunStats('reinicio');
   noteSettings();
   navesIniciar();
+  if(naves)naves.flota.maxBalizas=mode==='batalla'?BALIZAS_BATALLA:Infinity;
   histStop();
   aplicarFicha(FICHAS[equipo().clase]||FICHAS.caza);
   batallaParar();                 // si venías de una batalla, se desarma
@@ -3712,6 +3751,7 @@ function startRun(mode,diff,missionId){
   if(mode==='historia')histStart(MISIONES.find(m=>m.id===missionId)||MISIONES[0]);
   menuEl.hidden=true;endEl.hidden=true;briefEl.hidden=true;sheet.hidden=true;hud.classList.remove('off');
   $('#keys').classList.remove('gone');clearTimeout(keysHintT);keysHintT=setTimeout(()=>$('#keys').classList.add('gone'),15000);
+  mostrarConsejos();
   if(sfx.ctx&&sfx.ctx.state==='suspended')sfx.ctx.resume();
   last=performance.now();
   toast(mode==='historia'?mis.def.titulo+' · '+mis.P.objetivo.toLowerCase():{conquista:'Conquista · liberá las 6 zonas',supervivencia:'Supervivencia · preparate',libre:'Vuelo libre',carrera:'Carrera · pasá por los anillos'}[mode],2.5);
@@ -4834,7 +4874,11 @@ const _spot={x:0,y:0,off:false,a:0};
    la mancha. Los recuadros de los que tenés adelante no molestan y son los que sirven, así que se dejan
    todos; de los que quedan fuera de cuadro se marcan sólo los más cercanos. Como la lista viene ordenada por
    distancia, alcanza con mirar el índice. */
-const MARCAS_CERCA=900,MARCAS_LEJOS=6,MARCAS_FLECHAS=3;
+/* MARCAS_FRENTE: cuántos recuadros en cuadro a la vez en la batalla (dic 2026). Con 39 rivales dentro de los
+   900 m, en la captura de la salida quedaban decenas de recuadros pisándose en una fila y no se distinguía a
+   quién apuntar. Ahora se marcan los MARCAS_FRENTE más cercanos que están en cuadro; el blanco elegido y el
+   que te acaba de pegar siguen yendo siempre y no cuentan para el tope. */
+const MARCAS_CERCA=900,MARCAS_LEJOS=6,MARCAS_FLECHAS=3,MARCAS_FRENTE=6;
 const _listaBat=[];
 /* En la batalla hay 40 rivales y sólo ENEMY_MAX (20) ranuras de marca, y las marcas se reparten por el orden
    de la lista: o sea que hoy se marcan veinte cualesquiera, no los veinte más cercanos. Acá se ordena por
@@ -4868,6 +4912,7 @@ function topeMarcas(lista){
 function updateCombatHud(dt){
   const lista=listaDeMarcas();
   const tope=topeMarcas(lista);
+  let enCuadro=0;
   marks.forEach((m,i)=>{
     const e=lista[i];
     if(!e||dead>0){if(!m.el.hidden){m.el.hidden=true;m.el.classList.remove('sel');}return;}
@@ -4880,8 +4925,9 @@ function updateCombatHud(dt){
     // en la batalla, sólo los de cerca y los pocos más cercanos de lejos; en los otros modos, como siempre
     const enBatalla=run.mode==='batalla';
     // de lejos, sólo unos pocos; y fuera de cuadro, sólo los más cercanos (i es el puesto por distancia)
-    const cabe=!enBatalla||((dJug<=MARCAS_CERCA||dJug<=tope)&&(!_spot.off||i<MARCAS_FLECHAS));
+    const cabe=!enBatalla||((dJug<=MARCAS_CERCA||dJug<=tope)&&(!_spot.off||i<MARCAS_FLECHAS)&&(_spot.off||enCuadro<MARCAS_FRENTE));
     const show=sel||tira||(cabe&&(e.group.state==='attack'||(e.def&&e.def.carrier)||(!_spot.off&&dJug<1500)));
+    if(show&&enBatalla&&!_spot.off&&!sel&&!tira)enCuadro++;
     m.el.classList.toggle('tira',tira);
     m.el.classList.toggle('sel',sel);
     if(sel){
@@ -5189,7 +5235,7 @@ function boot(data){
   try{const q=new URLSearchParams(location.search);['utm_source','utm_medium','utm_campaign'].forEach(k=>{if(q.get(k))ini[k]=q.get(k);});}catch(e){}
   stats.track('sesion_inicio',ini);
   window.addEventListener('pagehide',()=>{endRunStats('cierre');stats.track('sesion_fin',{duracion_s:stats.sessionSecs(),partidas:run.count});stats.flush(true);});
-  window.DeltaUno={renderer,ship,input,settings,TUNE,FIJADO,FICHAS,GRAVEDAD,vitrina:()=>vitrina,fijable:e=>fijable(e),tgtBestForTest:()=>tgtBest(),launchMissileForTest:t=>launchMissile(t),ENEMY_DEF,DIFF,rocks,activeRocks,rings,chart,chartDir,straighten,terrain,heightAt,S,BIOMES,PLANET_R,CEIL:{CEIL_WARN,CEIL_PUSH,CEIL_MAX},buildMs,flags:()=>({dead,inv,warning,thinWarn}),
+  window.DeltaUno={renderer,ship,input,settings,TUNE,FIJADO,FICHAS,GRAVEDAD,vitrina:()=>vitrina,fijable:e=>fijable(e),tgtBestForTest:()=>tgtBest(),launchMissileForTest:t=>launchMissile(t),ENEMY_DEF,DIFF,rocks,activeRocks,rings,chart,chartDir,straighten,terrain,heightAt,S,BIOMES,PLANET_R,CEIL:{CEIL_WARN,CEIL_PUSH,CEIL_MAX},buildMs,flags:()=>({dead,inv,warning,sueloCerca,thinWarn}),
     zones,groups,enemies,lost,drops,DROP_KIND,damage,spawnDrop,dodge,tryDodge,rockets,lockCancel,AIM,seenVel,ZONE_KIND,eBolts,boltHitsShip,
     tgt:()=>camTarget,camBlend:()=>camBlend,camera,
     binds,turbo,inputDev:()=>inputDev,stats,perf,endRunStats,quality:()=>GQ,autoQ:()=>autoQ,FX,explodeForTest:(p,r)=>explode(p,r),sfx,NAVES,REGIONES,regionAt,GU,viaLactea,LUGARES,CONEXIONES,ITINERARIOS,hitos:()=>hitos,SUN,SUN_BASE,ponerHora,horaActual,horaParaLuz,DIA_S,horaCorre:()=>horaCorre,toasts:()=>toastLog.slice(),TERMICA,termica:()=>termSuave,calor:()=>heat,lod:()=>lodK,margenImpacto,batalla:()=>batalla,BANDOS_BATALLA,golpesBat:()=>batGolpes.slice(),BATALLA_TAMANOS,batallaTamano,explosionAForTest:(p)=>nivelExplosion(p),camaraFar:()=>camera.far,camaraNear:()=>camera.near,camaraObj:()=>camera,setCalidad:v=>{settings.quality=v;applyQuality();},ola:()=>GU.uOla.value,naves:()=>naves,navePropia:()=>navePropia,applyQuality,buildPlayerShip,shieldFx,shipMesh:()=>shipMesh,muzzleL,flames,mis,allies,radio,MISIONES,REPARTO,misCourse,progress,openBrief,histObjective,crossedRing,SECTOR_OUT,RADIO_GAP,eMsl,EM,threat,lineOfSight,TOWER_H,camFwd,hitEnemyForTest:e=>hitEnemy(e,e.pos,99),setInv:v=>{inv=v;},setMissiles:n=>{missiles=n;},startRun,run,openMenu,showEnd,carrier:()=>carrier,course,RING_N,records,MODES,DIFF,ENEMY_DEF,GROUP_T,makeGroup,roamZone,waveZone,carrierZone,overlayOpen,lives:()=>run.lives,

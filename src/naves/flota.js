@@ -148,6 +148,10 @@ export class Flota {
       pts.frustumCulled = false; scene.add(pts);
       this.balizas[b] = { geo, pts, n: 0 };
     }
+    /* tope de balizas a la vez (dic 2026): en la Batalla campal hay unas 40 enemigas lejos y cada una llevaba su
+       baliza, así que se veía una fila de decenas de cuadraditos y rombos pisándose. Con el tope se marcan sólo
+       las más cercanas; las demás siguen ahí, sin marca. Infinity = todas, como antes. */
+    this.maxBalizas = Infinity; this._cand = [];
     this._m = new T.Matrix4(); this._s = new T.Vector3(1, 1, 1); this._sph = new T.Sphere(); this._fr = new T.Frustum(); this._pm = new T.Matrix4();
     this.porNivel = [0, 0, 0, 0, 0]; // 0..3 y ocultas (fuera de cámara)
   }
@@ -157,6 +161,7 @@ export class Flota {
     this._pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this._fr.setFromProjectionMatrix(this._pm);
     for (const b in this.balizas) this.balizas[b].n = 0;
     this.porNivel.fill(0);
+    const cand = this._cand; let nc = 0;
     for (const n of naves) {
       const D = this.dis[n.id]; if (!D) continue;
       this._sph.center.copy(n.pos); this._sph.radius = D.radio;
@@ -174,8 +179,8 @@ export class Flota {
       if (lod === 3 && !enemiga) lod = 2; // las aliadas no se reducen a una marca
       n.lod = lod; this.porNivel[lod]++;
       if (lod >= 1 && enemiga) { // baliza, alrededor de la nave (en el nivel 3, en su lugar)
-        const B = this.balizas[bando], p = B.geo.attributes.position.array, j = B.n++ * 3;
-        p[j] = n.pos.x; p[j + 1] = n.pos.y; p[j + 2] = n.pos.z;
+        const c = cand[nc] || (cand[nc] = { d: 0, b: '', p: null }); nc++;
+        c.d = dist; c.b = bando; c.p = n.pos;
       }
       if (lod === 3) continue;
       const L = D.lods[lod], mesh = L.mesh, i = mesh.count++;
@@ -189,6 +194,12 @@ export class Flota {
       const m = l.mesh; if (!m.count) continue;
       m.instanceMatrix.needsUpdate = true;
       for (const a of ['iAnimA', 'iAnimB', 'iMarca']) m.geometry.attributes[a].needsUpdate = true;
+    }
+    // las más cercanas primero, si hay tope; el resto queda sin baliza
+    if (nc > this.maxBalizas) { const v = cand.slice(0, nc).sort((a, b) => a.d - b.d); for (let i = 0; i < nc; i++) cand[i] = v[i]; nc = this.maxBalizas; }
+    for (let i = 0; i < nc; i++) {
+      const c = cand[i], B = this.balizas[c.b], p = B.geo.attributes.position.array, j = B.n++ * 3;
+      p[j] = c.p.x; p[j + 1] = c.p.y; p[j + 2] = c.p.z;
     }
     for (const b in this.balizas) {
       const B = this.balizas[b]; B.geo.setDrawRange(0, B.n); B.geo.attributes.position.needsUpdate = B.n > 0; B.pts.visible = this.visible !== false && B.n > 0;

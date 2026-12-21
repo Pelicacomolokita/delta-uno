@@ -1,6 +1,19 @@
 # Novedades de la VERSION
 
-Comparada con la 0.12.0, la última versión publicada.
+## Después de la 0.14.0 (en la rama, sin publicar)
+
+- Batalla campal: ya no chocás solo a los 2,7 s de salir. Salís por encima de las laderas de adelante.
+- Batalla campal: se marcan sólo los 6 enemigos más cercanos que tenés en pantalla, y sólo los 10 más cercanos llevan su marca de bando de lejos. El blanco elegido y el que te pega se marcan siempre.
+- Batalla campal: el marcador de bajas pasa a la izquierda, debajo del nombre de la zona, y ya no tapa la barra de arriba.
+- El aviso "Terreno adelante" ahora se ve. Desde noviembre se prendía y se apagaba en el mismo cuadro, así que se chocaba sin aviso. También mira más cerca, para las laderas que tenés encima.
+- Aviso nuevo "Suelo cerca · Subí", con un pitido más suave, cuando el suelo se te acerca volando bajo.
+- La noche es más clara: el suelo, el horizonte y las naves se ven mejor.
+- La barra de arriba tiene letras más grandes: rótulos de 12 y números de 17 (antes 10 y 15).
+- Los consejos fijos de los mandos se van a los 20 s de cada partida, y desde la cuarta partida ya no salen.
+- Rotar y Reparar están más lejos del botón de Fuego, y Misil y Blanco un poco más arriba.
+
+## Comparada con la 0.12.0
+
 
 ## Naves
 
