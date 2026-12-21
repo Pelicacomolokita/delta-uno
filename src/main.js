@@ -414,7 +414,8 @@ const GU={
   // El hundido tiene que cubrir TODO lo que tapan los anillos (3.456 m) y volver a cero justo antes
   // de que se terminen; si no, la esfera pelea con el terreno fino y las laderas parpadean.
   uCenter:{value:new V3(0,1,0)},uSinkA:{value:Math.cos(3300/PLANET_R)},uSinkB:{value:Math.cos(3100/PLANET_R)},
-  uOla:{value:new T.Vector2(1.7,0)}   // x: altura de la marejada · y: cuánto la aplasta la nave rasante
+  uOla:{value:new T.Vector2(1.7,0)},   // x: altura de la marejada · y: cuánto la aplasta la nave rasante
+  uNave:{value:new V3()}               // dónde está la nave: de ahí se mide la transición suave entre anillos
 };
 /* El mar se mueve de verdad: la marejada levanta la superficie en lugar de solo pintarla. Antes el agua era
    una capa plana —el terreno recortado en cero— y toda la ola era color, así que la luz le pegaba igual en
@@ -444,8 +445,20 @@ const GROUND_VS=OLA_VS+`
   #ifdef SINK
   uniform vec3 uCenter;uniform float uSinkA;uniform float uSinkB;
   #endif
+  #ifdef MORPH
+  attribute vec2 aMorph;uniform vec3 uNave;
+  #endif
   void main(){
     vec3 p=position;
+    #ifdef MORPH
+    // Transición suave entre anillos: entre 11 y 14 celdas de la nave (medido en el piso, sin la altura)
+    // el vértice va pasando de la forma de su anillo a la del anillo grueso. Depende de dónde está la nave
+    // y no de la grilla, así que cuando el anillo se corre no cambia nada de golpe.
+    {
+      vec3 dn=normalize(uNave),dv=p-uNave;dv-=dn*dot(dv,dn);
+      p+=normalize(p)*aMorph.x*smoothstep(11.,14.,length(dv)/aMorph.y);
+    }
+    #endif
     #ifdef SINK
     vec3 dr=normalize(p);
     // 320 m: con el planeta grande los triángulos de la esfera miden 360 m de lado y entre dos
@@ -561,7 +574,7 @@ const GROUND_FS=OLA_VS+`
     c=mix(c,hz,(1.-exp(-dist*.00026))*mix(.35,1.,uAir));
     gl_FragColor=vec4(c,1.);
   }`;
-const ringMat=new T.ShaderMaterial({uniforms:GU,fog:false,defines:{},vertexShader:GROUND_VS,fragmentShader:GROUND_FS});
+const ringMat=new T.ShaderMaterial({uniforms:GU,fog:false,defines:{MORPH:1},vertexShader:GROUND_VS,fragmentShader:GROUND_FS});
 const baseMat=new T.ShaderMaterial({uniforms:GU,fog:false,defines:{SINK:1},vertexShader:GROUND_VS,fragmentShader:GROUND_FS});
 
 /* Esfera completa con relieve, dividida en 20 caras para no dibujar las que quedan fuera de cámara. Se calcula una sola vez. */
@@ -651,6 +664,8 @@ const rings=[6,12,24,48,96,192].map((s,k)=>{
   geo.setAttribute('normal',new T.BufferAttribute(nor,3).setUsage(T.DynamicDrawUsage));
   geo.setAttribute('aCol',new T.BufferAttribute(col,3).setUsage(T.DynamicDrawUsage));
   geo.setAttribute('aMat',new T.BufferAttribute(mat,4).setUsage(T.DynamicDrawUsage));
+  const mor=new Float32Array(vc*2);
+  geo.setAttribute('aMorph',new T.BufferAttribute(mor,2).setUsage(T.DynamicDrawUsage));
   const idx=[];
   for(let j=0;j<RN;j++)for(let i=0;i<RN;i++){
     const ci=i-RH,cj=j-RH;
@@ -660,9 +675,29 @@ const rings=[6,12,24,48,96,192].map((s,k)=>{
   }
   geo.setIndex(idx);
   const mesh=new T.Mesh(geo,ringMat);mesh.frustumCulled=false;scene.add(mesh);
-  return {s,k,mesh,geo,pos,nor,col,mat,a:new Float32Array(RW*RW*8),b:new Float32Array(RW*RW*8),cu:NaN,cv:NaN};
+  return {s,k,mesh,geo,pos,nor,col,mat,mor,a:new Float32Array(RW*RW*8),b:new Float32Array(RW*RW*8),cu:NaN,cv:NaN};
 });
-const _t1=new V3(),_t2=new V3();
+const _t1=new V3(),_t2=new V3(),_mg=new V3();
+/* ---------- Transición suave entre anillos (geomorphing) ----------
+   Cada anillo tiene celdas del doble de tamaño que el anterior. Antes, donde terminaba un anillo empezaba el
+   siguiente con otra forma, y al avanzar la nave esa frontera se corría de golpe: las cimas saltaban.
+   Ahora cada vértice guarda cuánto le falta para tener la forma del anillo grueso (aMorph), y la placa de
+   video lo va acomodando según la distancia a la nave, entre 11 y 14 celdas (ver GROUND_VS). Así en el borde
+   de cada anillo los dos coinciden, y como depende de la nave y no de la grilla, nada cambia de golpe.
+   Las cuentas: el anillo fino llega a 16 celdas y su nave está a menos de 1 celda del centro, así que en su
+   borde visible siempre está del todo acomodado; el grueso empieza a verse a 7,5 de sus celdas, donde todavía
+   no se movió. Pasadas las 16 celdas el fino baja un poco para que, donde se pisan, se vea el grueso. */
+const MORPH_BAJA=.25;
+// Altura que dibuja el anillo grueso r2 en un punto de su grilla (x,y en coordenadas del mapa).
+// La saca de lo que r2 ya tiene calculado; si no está, la calcula igual que lo haría r2.
+function alturaGruesa(r2,s2,x,y){
+  if(!Number.isNaN(r2.cu)){
+    const I=Math.round((x-r2.cu)/s2)+RH,J=Math.round((y-r2.cv)/s2)+RH;
+    if(I>=-1&&I<=RN+1&&J>=-1&&J<=RN+1)return r2.a[((J+1)*RW+I+1)*8];
+  }
+  chartDir(x,y,_mg);
+  return terrain(_mg.x,_mg.y,_mg.z,s2,true);
+}
 function updateRing(r,cu,cv){
   const s=r.s*lodK,di=Number.isNaN(r.cu)?1e6:Math.round((cu-r.cu)/s),dj=Number.isNaN(r.cv)?1e6:Math.round((cv-r.cv)/s);
   const A=r.a,B=r.b;
@@ -680,6 +715,7 @@ function updateRing(r,cu,cv){
   }
   r.a=B;r.b=A;r.cu=cu;r.cv=cv;
   const pos=r.pos,nor=r.nor,col=r.col,mat=r.mat,E1=chart.E1,E2=chart.E2,RW8=RW*8;
+  const r2=rings[r.k+1]||null,s2=s*2; // el último anillo no tiene uno más grueso: ahí sigue la esfera de fondo
   for(let j=0;j<=RN;j++)for(let i=0;i<=RN;i++){
     const c=((j+1)*RW+i+1)*8,n=j*(RN+1)+i,n3=n*3,n4=n*4;
     chartDir(cu+(i-RH)*s,cv+(j-RH)*s,_d);
@@ -688,15 +724,27 @@ function updateRing(r,cu,cv){
     let nx=_d.x*2*s+_t1.x*hx+_t2.x*hz,ny=_d.y*2*s+_t1.y*hx+_t2.y*hz,nz=_d.z*2*s+_t1.z*hx+_t2.z*hz;
     const l=1/Math.sqrt(nx*nx+ny*ny+nz*nz);
     // el borde interior baja un poco y queda tapado por el anillo fino, para que no se vean cortes
-    const edge=r.k>0&&Math.max(Math.abs(i-RH),Math.abs(j-RH))===7;
-    const rad=PLANET_R+B[c]-(edge?s*.2:0);
+    const dm=Math.max(Math.abs(i-RH),Math.abs(j-RH)),edge=r.k>0&&dm===7;
+    let h=B[c],dg=0;
+    if(r2&&dm>=6){
+      // la forma del anillo grueso en este punto: sus vértices, o el medio de su lado o de su diagonal
+      const x=cu+(i-RH)*s,y=cv+(j-RH)*s,pi=(i-RH)&1,pj=(j-RH)&1;
+      const hg=!pi&&!pj?alturaGruesa(r2,s2,x,y)
+        :pi&&!pj?(alturaGruesa(r2,s2,x-s,y)+alturaGruesa(r2,s2,x+s,y))*.5
+        :!pi&&pj?(alturaGruesa(r2,s2,x,y-s)+alturaGruesa(r2,s2,x,y+s))*.5
+        :(alturaGruesa(r2,s2,x+s,y-s)+alturaGruesa(r2,s2,x-s,y+s))*.5; // la diagonal con que se parte cada cuadro
+      dg=hg-h;
+      if(dm>16)h-=s*MORPH_BAJA; // donde se pisa con el grueso, queda abajo
+    }
+    r.mor[n*2]=dg;r.mor[n*2+1]=s;
+    const rad=PLANET_R+h-(edge?s*.2:0);
     pos[n3]=_d.x*rad;pos[n3+1]=_d.y*rad;pos[n3+2]=_d.z*rad;
     nor[n3]=nx*l;nor[n3+1]=ny*l;nor[n3+2]=nz*l;
     col[n3]=B[c+1];col[n3+1]=B[c+2];col[n3+2]=B[c+3];
     mat[n4]=B[c+4];mat[n4+1]=B[c+5];mat[n4+2]=B[c+6];mat[n4+3]=B[c+7];
   }
   const at=r.geo.attributes;
-  at.position.needsUpdate=true;at.normal.needsUpdate=true;at.aCol.needsUpdate=true;at.aMat.needsUpdate=true;
+  at.position.needsUpdate=true;at.normal.needsUpdate=true;at.aCol.needsUpdate=true;at.aMat.needsUpdate=true;at.aMorph.needsUpdate=true;
 }
 /* ---------- El detalle crece con la altura ----------
    Los anillos de detalle cubren siempre la misma cantidad de celdas, así que su alcance es fijo: 3.456 m.
@@ -748,7 +796,7 @@ function ajustarCamara(){
 let anchored=false;
 function stepTerrain(force){
   _v.copy(ship.pos).normalize();
-  GU.uCenter.value.copy(_v);
+  GU.uCenter.value.copy(_v);GU.uNave.value.copy(ship.pos);
   const A=chart.A;
   let k=PLANET_R/_v.dot(A),u=_v.dot(chart.E1)*k,w=_v.dot(chart.E2)*k;
   let budget=force?99:2;
@@ -757,7 +805,8 @@ function stepTerrain(force){
     rings.forEach(r=>{r.cu=NaN;r.cv=NaN;});
   }
   if(ajustarLOD())budget=3;   // reparte el rearme en dos cuadros en vez de clavar los seis en uno
-  for(const r of rings){
+  // En un rearme completo van primero los gruesos, así los finos encuentran calculadas las alturas de la transición
+  for(const r of (budget>=99?rings.slice().reverse():rings)){
     const st=r.s*lodK*2,cu=Math.round(u/st)*st,cv=Math.round(w/st)*st;
     if((cu!==r.cu||cv!==r.cv)&&budget>0){updateRing(r,cu,cv);budget--;}
   }

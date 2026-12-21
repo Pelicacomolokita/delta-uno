@@ -35,6 +35,7 @@ Comparada con la 0.12.0, la última versión publicada.
 
 - El planeta es seis veces más grande, con las 7 regiones ubicadas y texturas en el terreno.
 - El detalle del terreno llega hasta el horizonte y el mar tiene relieve.
+- Al acercarte a una montaña, el relieve lejano cambia de a poco en vez de saltar cuando el terreno se rearma.
 - El Sol gira.
 - La intro va horizontal, como el juego.
 

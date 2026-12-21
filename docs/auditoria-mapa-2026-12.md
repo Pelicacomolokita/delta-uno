@@ -50,3 +50,26 @@ Lo que es suposición está marcado.
   deformado o una erosión aproximada por pendiente, que da valles y laderas más creíbles. Cada octava nueva
   es un ruido más por muestra en el rearme de los anillos.
 - Las texturas del terreno las hace otra persona: nada de esto las toca.
+
+## Transición suave entre anillos (21/12, en la rama)
+
+Cada vértice de un anillo guarda cuánto le falta para tener la forma del anillo de celdas el doble de grandes
+(atributo `aMorph`), y el shader del suelo lo acomoda según la distancia horizontal a la nave, entre 11 y 14
+celdas. Como depende de la nave y no de la grilla, cuando un anillo se corre no cambia nada de golpe. Pasadas
+las 16 celdas el anillo fino baja 0,25 de celda para que, donde se pisa con el grueso, se vea el grueso.
+
+Medido aquí (calidad baja, render por software, 60 s de vuelo recto a 120 m y a 700 m sobre el suelo), el
+salto de altura visible cuando un anillo se corre, mediana del peor punto por corrimiento:
+
+| Anillo (celda) | Antes | Ahora |
+|---|---|---|
+| 96 m, a 120 m de altura | 74 m | 19 m |
+| 48 m, a 120 m | 27 m | 10 m |
+| 24 m, a 120 m | 9,4 m | 5,2 m |
+| 6 m, a 120 m | 0,6 m | 1,4 m |
+| 192 m, a 700 m | 77 m | 38 m |
+| 96 m, a 700 m | 75 m | 20 m |
+
+Lo que no arregla: el cambio de aspecto de la montaña entre 4,5 y 3,3 km (es el alcance de los anillos y la
+esfera de fondo, otra causa). Efecto secundario: la franja de 11 a 16 celdas de cada anillo dibuja la forma del
+anillo grueso, así que a media distancia las crestas se ven algo más lisas. Las normales (la luz) no se acomodan.
