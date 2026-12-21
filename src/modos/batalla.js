@@ -26,6 +26,16 @@ const ALTURA_PELEA = 470;   // la altura a la que tiende la pelea; ver el tirón
    una nave. Santiago pidió revisar esto. */
 const ALCANCE_TIRO = 380;
 
+/* Escoltas. Las últimas N naves de la Guardia no pelean por su cuenta: vuelan con el jugador, en su lugar
+   alrededor de él, y atacan el blanco que él eligió. Si no eligió ninguno, defienden: sólo salen a pelear
+   contra lo que se le acerca a menos de ESCOLTA_DEFIENDE. Cuando caen, reaparecen atrás del jugador y no en
+   el borde del sector. Es el primer paso del orden de docs/historia/estado-misiones-C1.md: aliados que
+   pelean al lado tuyo y pueden caer, para llevarlos después a las misiones. */
+export const N_ESCOLTA = 4;
+// lugar de cada escolta respecto del jugador, en metros: al costado (+ derecha), arriba, atrás
+export const SLOT_ESCOLTA = [[-55, 10, 45], [55, 10, 45], [-110, -8, 95], [110, -8, 95]];
+const ESCOLTA_DEFIENDE = 450;
+
 export const BANDOS_BATALLA = [
   { id: 'guardia', nombre: 'Guardia de Nácar', diseno: 'A', pintura: 'guardia', color: 0x8fe8ff },
   { id: 'directorio', nombre: 'Directorio', diseno: 'R1', pintura: null, color: 0xff9a6a },
@@ -53,6 +63,21 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
   const _nz = new T.Vector3(), _cenU = new T.Vector3();
   // para el impacto barrido de las balas: principio del tramo, el tramo, y dos auxiliares
   const _bp = new T.Vector3(), _tr = new T.Vector3(), _ba = new T.Vector3(), _bc2 = new T.Vector3();
+  // para las escoltas: el jugador de este cuadro, su velocidad y su blanco, y los ejes de su nave
+  let jug = null, jugVel = 0, jugBlanco = null, escoltasUbicadas = false;
+  const _jf = new T.Vector3(), _jr = new T.Vector3(), _ju = new T.Vector3(), _slot = new T.Vector3(), _sn = new T.Vector3();
+  function lugarEscolta(out, k, lejos = 1) {
+    const s = SLOT_ESCOLTA[k % SLOT_ESCOLTA.length];
+    _jf.set(0, 0, -1).applyQuaternion(jug.quat);
+    _ju.copy(jug.pos).normalize();
+    _jr.crossVectors(_jf, _ju).normalize();
+    out.copy(jug.pos).addScaledVector(_jr, s[0]).addScaledVector(_ju, s[1]).addScaledVector(_jf, -s[2] * lejos);
+    // nunca adentro del terreno
+    _sn.copy(out).normalize();
+    const piso = PLANET_R + Math.max(heightAt(_sn.x, _sn.y, _sn.z, 0), 0) + 120;
+    if (out.length() < piso) out.setLength(piso);
+    return out;
+  }
 
   // un punto al azar dentro del sector, a la altura de vuelo
   function punto(out, r = radio) {
@@ -111,11 +136,18 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
     return out;
   }
   function nacer(c, borde, formado) {
-    if (formado && c.bando) lugarEnFormacion(c.pos, c.bando, Math.floor(c.idx / FILA), c.idx % FILA - (FILA - 1) / 2);
+    const conJugador = c.escolta != null && jug && jug.muerto <= 0;
+    if (conJugador) lugarEscolta(c.pos, c.escolta, 3.2);   // atrás del jugador, no en el borde del sector
+    else if (formado && c.bando) lugarEnFormacion(c.pos, c.bando, Math.floor(c.idx / FILA), c.idx % FILA - (FILA - 1) / 2);
     else if (c.bando) puntoDeFrente(c.pos, c.bando, !borde);
     else punto(c.pos, borde ? radio : radio * .8);
     c.vida = c.vidaMax; c.muerto = 0; c.blanco = null; c.buscaT = Math.random() * T_BUSCA;
     c.vel = c.velBase;
+    if (conJugador) {
+      c.quat.copy(jug.quat); c.vel = Math.max(c.velBase, jugVel);
+      if (c.nave) { c.nave.visible = true; c.nave.dano = 0; }
+      return;
+    }
     // mirando al centro, que es donde está la pelea
     _fw.copy(centro).normalize().multiplyScalar(PLANET_R + alturaVuelo).sub(c.pos).normalize();
     _up.copy(c.pos).normalize();
@@ -128,7 +160,7 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
   function armar(cuantos, dondeU, metaBajas = 0) {
     limpiar();
     for (const B of BANDOS_BATALLA) bajas[B.id] = 0;
-    meta = metaBajas; ganador = null;
+    meta = metaBajas; ganador = null; escoltasUbicadas = false;
     centro.copy(dondeU).normalize().multiplyScalar(PLANET_R);
     for (const B of BANDOS_BATALLA) {
       const n = cuantos[B.id] || 0;
@@ -140,6 +172,7 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
           frio: Math.random() * 2, rafaga: 0, hueco: 0, nave: null
         };
         c.idx = i;
+        if (B.id === 'guardia' && i >= n - N_ESCOLTA) c.escolta = i - (n - Math.min(n, N_ESCOLTA));
         if (naves) c.nave = naves.agregar({ id: B.diseno, bando: B.id, pintura: B.pintura || undefined });
         /* Adaptador con forma de enemigo del juego. Sin esto los combatientes no existen para el HUD: no
            tienen marca, no se los puede elegir como blanco y el misil no los fija. Es lo que pasó en la
@@ -170,10 +203,12 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
   }
 
   // el enemigo vivo más cercano de otro bando (incluye al jugador, que entra como un combatiente más)
-  function buscarBlanco(c) {
+  // cerca/rmax: sólo los que están a menos de rmax de ese punto (lo usan las escoltas para defender)
+  function buscarBlanco(c, cerca = null, rmax = 0) {
     let mejor = null, dd = Infinity;
     for (const o of combatientes) {
       if (o === c || o.muerto > 0 || o.bando === c.bando) continue;
+      if (cerca && o.pos.distanceToSquared(cerca) > rmax * rmax) continue;
       const d = c.pos.distanceToSquared(o.pos);
       if (d < dd) { dd = d; mejor = o; }
     }
@@ -205,14 +240,27 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
       jugador.c.pos.copy(jugador.pos); jugador.c.quat.copy(jugador.quat);
       jugador.c.muerto = jugador.vivo ? 0 : 99;
     }
+    jug = jugador ? jugador.c : null;
+    jugVel = (jugador && jugador.vel) || 0;
+    jugBlanco = (jugador && jugador.blanco) || null;
+    // la primera vez que el jugador está vivo, las escoltas se ponen en su lugar (salieron en la cuña)
+    if (!escoltasUbicadas && jug && jug.muerto <= 0) {
+      escoltasUbicadas = true;
+      for (const c of combatientes) if (c.escolta != null) { lugarEscolta(c.pos, c.escolta); c.quat.copy(jug.quat); c.vel = Math.max(c.velBase, jugVel); }
+    }
 
     for (const c of combatientes) {
       if (c.esJugador) continue;
       if (c.muerto > 0) { c.muerto -= dt; if (c.muerto <= 0) nacer(c, true); else { if (c.ent) c.ent.on = false; continue; } }
       if (c.ent) { c.ent.on = true; c.ent.hp = c.vida; }   // fwd y speed se actualizan más abajo, con el vuelo
 
+      const escolta = c.escolta != null && jug && jug.muerto <= 0;
       c.buscaT -= dt;
-      if (c.buscaT <= 0 || !c.blanco || c.blanco.muerto > 0) { c.buscaT = T_BUSCA; c.blanco = buscarBlanco(c); }
+      if (escolta) {
+        // el blanco del jugador manda; sin blanco elegido, sólo lo que se le acerca al jugador
+        if (jugBlanco && jugBlanco.muerto <= 0 && jugBlanco.bando !== c.bando) c.blanco = jugBlanco;
+        else if (c.buscaT <= 0 || !c.blanco || c.blanco.muerto > 0) { c.buscaT = T_BUSCA; c.blanco = buscarBlanco(c, jug.pos, ESCOLTA_DEFIENDE); }
+      } else if (c.buscaT <= 0 || !c.blanco || c.blanco.muerto > 0) { c.buscaT = T_BUSCA; c.blanco = buscarBlanco(c); }
       const b = c.blanco;
 
       _up.copy(c.pos).normalize();
@@ -221,9 +269,18 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
       if (b) { _a.copy(b.pos).sub(c.pos); dB = _a.length(); }
 
       // adónde quiere ir
-      if (!b) { _b.copy(centro).normalize().multiplyScalar(PLANET_R + alturaVuelo).sub(c.pos).normalize(); }
+      let enFila = false, velFila = 0;
+      if (escolta && !b) {
+        // a su lugar al lado del jugador, apuntando un poco adelante para no cruzarse
+        enFila = true;
+        lugarEscolta(_slot, c.escolta);
+        const adelante = _ba.copy(c.pos).sub(_slot).dot(_jf);   // > 0: se pasó de su lugar
+        velFila = Math.max(60, jugVel + Math.max(-60, Math.min(140, -adelante * .9)));
+        _b.copy(_slot).addScaledVector(_jf, 60).sub(c.pos).normalize();
+      }
+      else if (!b) { _b.copy(centro).normalize().multiplyScalar(PLANET_R + alturaVuelo).sub(c.pos).normalize(); }
       else if (c.quiebre > 0) { c.quiebre -= dt; _b.copy(_fw).addScaledVector(_up, .35).normalize(); }
-      else if (dB > 900) {
+      else if (dB > 900 && !escolta) {
         /* Lejos del rival todos van al mismo punto —el centro— en vez de cada uno a su blanco. Así el bando
            avanza junto y la carga se ve; si cada nave encara a su enemigo desde el principio, la formación se
            deshace en los primeros segundos y el jugador vuela solo. */
@@ -245,11 +302,14 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
       const altMar = c.pos.length() - PLANET_R;
       if (altMar > techo) c.pos.setLength(PLANET_R + techo);
       const delCentro = Math.acos(Math.min(1, _up.dot(_cenU))) * PLANET_R;
-      const fuera = delCentro > radio * .92;
-      if (delCentro > radio * 1.4) { nacer(c, true); continue; }
-      if (fuera || alturaSuelo < 140) {
+      // las escoltas van con el jugador: la correa del sector no es para ellas, el piso sí
+      const fuera = !escolta && delCentro > radio * .92;
+      if (!escolta && delCentro > radio * 1.4) { nacer(c, true); continue; }
+      if (fuera || (!escolta && alturaSuelo < 140)) {
         _b.copy(centro).normalize().multiplyScalar(PLANET_R + alturaVuelo + 200).sub(c.pos).normalize();
-      } else {
+      } else if (escolta && alturaSuelo < 140) {
+        _b.addScaledVector(_up, 1.2).normalize();
+      } else if (!enFila) {
         /* Altura preferida, con tirón proporcional. Un combate aéreo trepa solo —cada uno busca quedar arriba
            del otro— así que no alcanza con poner un límite: medido, con el techo duro la mediana se iba a
            1.071 m y con una franja de 260 a 820 se quedaba en 874, pegada al borde de arriba, con el jugador
@@ -261,7 +321,7 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
 
       // girar hacia ahí, con un límite de giro por segundo (al doble si está volviendo al sector)
       const cosA = Math.max(-1, Math.min(1, _fw.dot(_b)));
-      const ang = Math.acos(cosA), paso2 = Math.min(ang, c.giro * (fuera ? 2.2 : 1) * dt);
+      const ang = Math.acos(cosA), paso2 = Math.min(ang, c.giro * (fuera ? 2.2 : enFila ? 1.8 : 1) * dt);
       if (paso2 > 1e-4) {
         _r.crossVectors(_fw, _b);
         if (_r.lengthSq() > 1e-9) { _q.setFromAxisAngle(_r.normalize(), paso2); c.quat.premultiply(_q).normalize(); }
@@ -273,7 +333,8 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
       _q.setFromRotationMatrix(_m.makeBasis(_r, _u2, _nz));
       c.quat.slerp(_q, Math.min(1, dt * 1.6));
 
-      c.vel += ((b && dB < 900 ? c.velBase * 1.25 : c.velBase) - c.vel) * Math.min(1, dt * .7);
+      if (enFila) c.vel += (velFila - c.vel) * Math.min(1, dt * 1.5);
+      else c.vel += ((b && dB < 900 ? c.velBase * 1.25 : c.velBase) - c.vel) * Math.min(1, dt * .7);
       c.pos.addScaledVector(_fw, c.vel * dt);
 
       // disparar: cuando lo tiene en la trompa y a tiro
@@ -413,5 +474,6 @@ export function crearBatalla(T, { naves, PLANET_R, heightAt, alturaVuelo = 420, 
   }
   return { armar, limpiar, paso, vivos, golpeDelJugador, blancos, pegarEnt, salidaDe, combatientes, balas, BANDOS: BANDOS_BATALLA,
            bajas: () => ({ ...bajas }), meta: () => meta, ganador: () => ganador,
-           info: () => ({ naves: combatientes.filter(c => !c.esJugador).length, balas: balas.length, vivos: vivos(), bajas: { ...bajas }, meta, ganador }) };
+           info: () => ({ naves: combatientes.filter(c => !c.esJugador).length,
+                 escoltas: combatientes.filter(c => c.escolta != null).map(c => ({ k: c.escolta, vivo: c.muerto <= 0, d: jug ? Math.round(c.pos.distanceTo(jug.pos)) : null, blanco: c.blanco ? (c.blanco.esJugador ? 'jugador' : c.blanco.bando) : null })), balas: balas.length, vivos: vivos(), bajas: { ...bajas }, meta, ganador }) };
 }

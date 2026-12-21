@@ -1407,7 +1407,8 @@ function enCuadro(p){
 }
 function stepBatalla(dt){
   if(!batalla||run.mode!=='batalla')return;
-  const r=batalla.paso(dt,{pos:ship.pos,quat:ship.q,bando:'guardia',vivo:dead<=0&&inv<=0});
+  const r=batalla.paso(dt,{pos:ship.pos,quat:ship.q,bando:'guardia',vivo:dead<=0&&inv<=0,vel:ship.speed,
+    blanco:(target&&target.bat)||(lockTarget&&lockTarget.bat)||null});   // las escoltas atacan lo que elegiste
   batAviso-=dt;
   if(batAviso<=0&&dead<=0){
     const o=batallaObjetivo();

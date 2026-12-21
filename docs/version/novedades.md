@@ -25,6 +25,12 @@ Comparada con la 0.12.0, la última versión publicada.
 - Daño a la vista: con poca vida, humo y placas quemadas; muy dañadas, fuego y alerones que flamean; al caer, la nave se parte en pedazos.
 - Los compañeros esquivan los tiros que les pasan cerca y muestran los golpes, pero todavía no caen.
 
+## Batalla campal
+
+- Modo nuevo en el menú: Guardia, Directorio y Desligados pelean entre sí, en cuatro tamaños. Gana el primer bando que llega a la meta de bajas.
+- Salís detrás de los tuyos, que cargan en formación; un arco en pantalla marca de dónde te pegan.
+- Cuatro escoltas de la Guardia vuelan con vos y atacan el blanco que elegís. Sin blanco elegido, te defienden de lo que se acerca. Si caen, reaparecen detrás tuyo.
+
 ## Mundo
 
 - El planeta es seis veces más grande, con las 7 regiones ubicadas y texturas en el terreno.
