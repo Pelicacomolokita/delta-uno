@@ -58,12 +58,14 @@ h1{font-size:clamp(28px,7vw,46px);line-height:1.08;margin:0;letter-spacing:-.01e
 .shots figcaption{font-size:13px;color:var(--paper-dim);padding-top:6px}
 .vs-wrap summary{cursor:pointer;color:var(--paper-dim);font-size:14px;margin-top:4px}
 .vs{display:grid;gap:18px;margin:10px 0 0}
-.vs .par{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vs .par{display:grid;grid-template-columns:4fr 1fr;gap:10px;align-items:end}
+.vs .vieja img{opacity:.7;filter:saturate(.6)}
+.vs .vieja figcaption{font-size:11px}
 .vs figure{margin:0}
 .vs img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line);aspect-ratio:1688/780;background:var(--deep)}
 .vs figcaption{font-size:12px;color:var(--paper-dim);padding-top:4px;letter-spacing:.04em;text-transform:uppercase}
 .vs p{margin:6px 0 0;font-size:14px;color:var(--paper-dim)}
-@media (max-width:560px){.vs .par{grid-template-columns:1fr}}
+@media (max-width:560px){.vs .par{grid-template-columns:3fr 1fr;gap:6px}}
 h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim);margin:36px 0 12px;font-weight:700}
 .cols{display:grid;gap:16px}
 .card{border:1px solid var(--line);border-radius:6px;padding:16px;background:rgba(10,16,34,.55)}
@@ -201,22 +203,22 @@ footer{margin:44px 0 28px;padding-top:16px;border-top:1px solid var(--line);font
   <div class="vs">
     <div>
       <div class="par">
-        <figure><img src="anteriores/0.12.0/img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
-        <figure><img src="img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="nueva"><img src="img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="vieja"><img src="anteriores/0.12.0/img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
       </div>
       <p>Despegue: la nave nueva, armada por piezas, y el mismo punto de partida ahora con costa, agua y arena.</p>
     </div>
     <div>
       <div class="par">
-        <figure><img src="anteriores/0.12.0/img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
-        <figure><img src="img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="nueva"><img src="img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="vieja"><img src="anteriores/0.12.0/img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
       </div>
       <p>Zona normal: el desierto ahora tiene dunas y textura en vez de un color liso.</p>
     </div>
     <div>
       <div class="par">
-        <figure><img src="anteriores/0.12.0/img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
-        <figure><img src="img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="nueva"><img src="img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+        <figure class="vieja"><img src="anteriores/0.12.0/img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
       </div>
       <p>Zona densa: con el planeta seis veces más grande, el horizonte queda lejos y plano en vez de curvarse justo adelante.</p>
     </div>
