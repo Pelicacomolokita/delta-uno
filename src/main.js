@@ -3881,6 +3881,7 @@ function modeLine(){
     if(carrier&&carrier.on)s+=' · Nodriza '+(carrier.pos.distanceTo(ship.pos)/1000).toFixed(1).replace('.',',')+' km';
     return s;
   }
+  if(run.mode==='batalla')return BIOMES[ship.biome]+' · Batalla campal'; // antes caía en "Vuelo libre"
   return BIOMES[ship.biome]+' · Vuelo libre';
 }
 
