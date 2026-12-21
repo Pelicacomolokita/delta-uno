@@ -1,6 +1,6 @@
 # Novedades de la VERSION
 
-## Después de la 0.14.0 (en la rama, sin publicar)
+## Lo nuevo respecto de la 0.14.0
 
 - Batalla campal: ya no chocás solo a los 2,7 s de salir. Salís por encima de las laderas de adelante.
 - Batalla campal: se marcan sólo los 6 enemigos más cercanos que tenés en pantalla, y sólo los 10 más cercanos llevan su marca de bando de lejos. El blanco elegido y el que te pega se marcan siempre.
@@ -12,7 +12,7 @@
 - Los consejos fijos de los mandos se van a los 20 s de cada partida, y desde la cuarta partida ya no salen.
 - Rotar y Reparar están más lejos del botón de Fuego, y Misil y Blanco un poco más arriba.
 
-## Comparada con la 0.12.0
+## Lo que ya traía la 0.14.0 (respecto de la 0.12.0)
 
 
 ## Naves
@@ -64,6 +64,10 @@
 
 ## Qué probar en el teléfono
 
+- Batalla campal: salir sin tocar nada y ver que no choca; que se lean bien los recuadros de los enemigos.
+- Volar bajo hacia una montaña y ver que salen "Terreno adelante" y "Suelo cerca".
+- De noche: que se vea el suelo.
+- Que la barra de arriba se lea y que Fuego no toque Rotar ni Reparar.
 - Que vaya fluido en una partida de Conquista con muchos enemigos, y con humo y explosiones en pantalla.
 - Que el vuelo se sienta bien: velocidad, giros, subir y bajar, el recalentamiento.
 - Frenar en seco y subir alto, para sentir la gravedad.
