@@ -3,7 +3,7 @@
 // Además arma dos atajos para compartir: <página>/apk (baja el APK) y <página>/pc (baja el zip).
 // Uso: node scripts/pagina.mjs [--apk salida/delta-uno.apk] [--pc salida/delta-uno-pc.zip]
 // Toma de las variables de entorno la clave de PostHog y el formulario (las mismas que el juego).
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, statSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import QRCode from 'qrcode';
 
@@ -34,20 +34,44 @@ const iconInline = icon.replace('<svg ', '<svg aria-hidden="true" ');
 const qr = (await QRCode.toString(PAGE_URL + '?utm_source=qr', { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0a1022', light: '#f6ead6' } }))
   .replace('<svg ', '<svg role="img" aria-label="Código QR de esta página" ');
 
-let html = readFileSync(path.join(ROOT, 'pagina/index.html'), 'utf8');
-if (!FEEDBACK) html = html.replace(/<!--opinion-->[\s\S]*?<!--\/opinion-->/, '');
-if (!KEY) html = html.replace(/<!--datos-->[\s\S]*?<!--\/datos-->/, '');
+// Rellena una plantilla de página con sus valores
+function render(tpl, vals, { feedback = FEEDBACK, stats = STATS } = {}) {
+  let h = tpl;
+  if (!feedback) h = h.replace(/<!--opinion-->[\s\S]*?<!--\/opinion-->/, '');
+  if (stats === 'null') h = h.replace(/<!--datos-->[\s\S]*?<!--\/datos-->/, '');
+  return h.replace(/\{\{(\w+)\}\}/g, (m, k) => {
+    if (k === 'QR_SVG') return qr;
+    if (k === 'ICON_SVG') return iconInline;
+    if (k === 'STATS_JSON') return stats;
+    if (!(k in vals)) throw new Error('Falta el valor de ' + m);
+    return vals[k];
+  });
+}
+
 const vals = {
   VERSION: pkg.version, PAGE_URL, APK_URL, PC_URL, RELEASES_URL: `https://github.com/${REPO}/releases`,
   APK_SIZE: mb(arg('--apk')), PC_SIZE: mb(arg('--pc')), FEEDBACK_URL: esc(FEEDBACK), ICON_URI: esc(iconUri)
 };
-html = html.replace(/\{\{(\w+)\}\}/g, (m, k) => {
-  if (k === 'QR_SVG') return qr;
-  if (k === 'ICON_SVG') return iconInline;
-  if (k === 'STATS_JSON') return STATS;
-  if (!(k in vals)) throw new Error('Falta el valor de ' + m);
-  return vals[k];
-});
+const html = render(readFileSync(path.join(ROOT, 'pagina/index.html'), 'utf8'), vals);
+
+// Páginas de versiones anteriores (pagina/anteriores/<versión>/): quedan como estaban, con un aviso arriba
+// y con los botones bajando los archivos de esa versión, no los de la última.
+const ANT = path.join(ROOT, 'pagina/anteriores');
+const anteriores = existsSync(ANT) ? readdirSync(ANT).filter(v => existsSync(path.join(ANT, v, 'index.html'))) : [];
+function archivada(v) {
+  const rel = `https://github.com/${REPO}/releases/download/v${v}/`;
+  const aviso = `<div class="archivo" role="note">Esta es la página de la versión ${esc(v)}, guardada como estaba. ` +
+    `<a href="../../">Ver la versión más nueva de Delta Uno</a>.</div>`;
+  const css = `<style>.archivo{margin:12px 0 0;padding:12px 16px;border-radius:12px;background:rgba(255,107,61,.14);` +
+    `border:1px solid rgba(255,107,61,.5);color:#f6ead6;font-size:15px}.archivo a{color:#ff6b3d;font-weight:600}</style>`;
+  return render(readFileSync(path.join(ANT, v, 'index.html'), 'utf8'), {
+    ...vals, VERSION: v, PAGE_URL: `${PAGE_URL}anteriores/${v}/`, APK_URL: rel + 'delta-uno.apk', PC_URL: rel + 'delta-uno-pc.zip',
+    APK_SIZE: '', PC_SIZE: ''
+  }, { feedback: '', stats: 'null' })
+    .replace('</head>', css + '</head>')
+    .replace('<div class="wrap">', '<div class="wrap">\n  ' + aviso)
+    .replace('</head>', '<meta name="robots" content="noindex"></head>');
+}
 
 // Atajo de descarga: cuenta el clic (con de dónde vino) y baja el archivo
 function shortcut(file, url, title, steps) {
@@ -99,5 +123,11 @@ cpSync(path.join(ROOT, 'pagina/img'), path.join(OUT, 'img'), { recursive: true }
 writeFileSync(path.join(OUT, 'index.html'), html);
 writeFileSync(path.join(OUT, 'apk/index.html'), shortcut('apk', APK_URL, 'Bajando Delta Uno para Android', apkSteps));
 writeFileSync(path.join(OUT, 'pc/index.html'), shortcut('pc', PC_URL, 'Bajando Delta Uno para computadora', pcSteps));
+for (const v of anteriores) {
+  const d = path.join(OUT, 'anteriores', v);
+  mkdirSync(d, { recursive: true });
+  writeFileSync(path.join(d, 'index.html'), archivada(v));
+  if (existsSync(path.join(ANT, v, 'img'))) cpSync(path.join(ANT, v, 'img'), path.join(d, 'img'), { recursive: true });
+}
 writeFileSync(path.join(OUT, '.nojekyll'), '');
-console.log('Página lista en dist-pagina/ → ' + PAGE_URL + (KEY ? ' (con datos de uso)' : ' (sin datos de uso)') + (FEEDBACK ? ' (con formulario)' : ''));
+console.log('Página lista en dist-pagina/ → ' + PAGE_URL + (anteriores.length ? ' (anteriores: ' + anteriores.join(', ') + ')' : '') + (KEY ? ' (con datos de uso)' : ' (sin datos de uso)') + (FEEDBACK ? ' (con formulario)' : ''));

@@ -4,9 +4,11 @@ const H = require('../tests/helpers');
 const { fs, path, ROOT, sleep, launch, open, setRender, simWait, place, pinAlt } = H;
 H.autostart = true;
 
-const OUT = path.join(ROOT, 'pagina/img');
+const OUT = process.env.OUT || path.join(ROOT, 'pagina/img');
 fs.mkdirSync(OUT, { recursive: true });
-const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 82 });
+// DIA=<grados>: pone el Sol a esa altura sobre la nave antes de cada foto (si no, queda la hora real del reloj)
+const dia = page => process.env.DIA ? page.evaluate(g => { const D = window.DeltaUno; if (D.ponerHora) D.ponerHora(D.horaParaLuz(D.ship.pos.clone().normalize(), g)); }, Number(process.env.DIA)) : null;
+const shot = async (page, name) => { await dia(page); await sleep(400); return page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 82 }); };
 
 (async () => {
   const browser = await launch();

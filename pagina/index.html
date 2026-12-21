@@ -56,6 +56,13 @@ h1{font-size:clamp(28px,7vw,46px);line-height:1.08;margin:0;letter-spacing:-.01e
 .shots figure{margin:0;scroll-snap-align:start}
 .shots img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line);aspect-ratio:1688/780;background:var(--deep)}
 .shots figcaption{font-size:13px;color:var(--paper-dim);padding-top:6px}
+.vs{display:grid;gap:18px;margin:8px 0 0}
+.vs .par{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vs figure{margin:0}
+.vs img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line);aspect-ratio:1688/780;background:var(--deep)}
+.vs figcaption{font-size:12px;color:var(--paper-dim);padding-top:4px;letter-spacing:.04em;text-transform:uppercase}
+.vs p{margin:6px 0 0;font-size:14px;color:var(--paper-dim)}
+@media (max-width:560px){.vs .par{grid-template-columns:1fr}}
 h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim);margin:36px 0 12px;font-weight:700}
 .cols{display:grid;gap:16px}
 .card{border:1px solid var(--line);border-radius:6px;padding:16px;background:rgba(10,16,34,.55)}
@@ -73,6 +80,9 @@ summary{cursor:pointer;font-size:14px;color:var(--paper-dim)}
 .modes .card p{margin:0;font-size:14px;color:var(--paper-dim)}
 .modes .card h3{font-size:16px;margin-bottom:4px}
 .facts{margin:12px 0 0;font-size:14px;color:var(--paper-dim)}
+.news ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px}
+.news li b{color:var(--paper)}
+.news li{color:var(--paper-dim)}
 .opinion{display:grid;gap:12px;justify-items:start;margin-top:36px;padding:20px;border-radius:8px;border:1px solid var(--ember);background:rgba(255,107,61,.08)}
 .opinion p{margin:0}
 .opinion .btn{padding:12px 16px}
@@ -95,7 +105,7 @@ footer{margin:44px 0 28px;padding-top:16px;border-top:1px solid var(--line);font
   <section class="hero">
     <div>
       <h1>Volá alrededor de un planeta entero.</h1>
-      <p class="lead" style="margin-top:14px">Juego de naves en 3D, gratis. Liberá zonas enemigas, aguantá oleadas o corré contra reloj sobre mares, desiertos, hielo y volcanes. Es una demo en desarrollo: lo que nos digas define lo que sigue.</p>
+      <p class="lead" style="margin-top:14px">Juego de naves en 3D, gratis. Liberá zonas enemigas, metete en una batalla de tres bandos, aguantá oleadas o corré contra reloj sobre mares, desiertos, hielo y volcanes. Es una demo en desarrollo: lo que nos digas define lo que sigue.</p>
     </div>
     <div class="get" id="get">
       <a class="btn main" id="dlApk" href="{{APK_URL}}" data-file="apk">
@@ -115,9 +125,50 @@ footer{margin:44px 0 28px;padding-top:16px;border-top:1px solid var(--line);font
   </section>
 
   <div class="shots" aria-label="Capturas del juego">
-    <figure><img src="img/despegue.jpg" width="1688" height="780" alt="La nave despega con un volcán y la primera zona enemiga adelante"><figcaption>El despegue: el volcán y la primera zona enemiga.</figcaption></figure>
-    <figure><img src="img/combate.jpg" width="1688" height="780" alt="Escuadrones enemigos marcados en pantalla, de frente a la nave" loading="lazy"><figcaption>Te vieron: los escuadrones de la zona vienen de frente.</figcaption></figure>
-    <figure><img src="img/defensas.jpg" width="1688" height="780" alt="Torretas y lanzamisiles sobre torres en una zona densa sobre el mar" loading="lazy"><figcaption>Zona densa sobre el mar: torretas y lanzamisiles que te fijan.</figcaption></figure>
+    <figure><img src="img/batalla.jpg" width="1688" height="780" alt="La nave entra a la batalla campal con los enemigos más cercanos marcados" ><figcaption>Batalla campal: tres bandos peleando, y vos en el medio.</figcaption></figure>
+    <figure><img src="img/despegue.jpg" width="1688" height="780" alt="La nave sale hacia la primera zona enemiga en Conquista" loading="lazy"><figcaption>Conquista: salís a liberar las seis zonas enemigas.</figcaption></figure>
+    <figure><img src="img/carrera.jpg" width="1688" height="780" alt="La nave de frente a un anillo grande de la carrera" loading="lazy"><figcaption>Carrera: los anillos ahora son mucho más grandes.</figcaption></figure>
+    <figure><img src="img/combate.jpg" width="1688" height="780" alt="Defensas enemigas marcadas sobre las dunas de una zona normal" loading="lazy"><figcaption>Las regiones ahora tienen textura: dunas, pasto, roca y nieve.</figcaption></figure>
+  </div>
+
+  <h2>Qué cambió en la {{VERSION}}</h2>
+  <div class="card news">
+    <ul>
+      <li><b>Batalla campal:</b> modo nuevo. La Guardia, el Directorio y los Desligados pelean entre sí; volás con cuatro escoltas que atacan el blanco que elegís.</li>
+      <li><b>Naves nuevas:</b> se arman por piezas y los alerones, el timón y los frenos se mueven como en un avión. Con daño humean, se prenden fuego y al caer se parten.</li>
+      <li><b>Un planeta seis veces más grande,</b> con las siete regiones, texturas en el suelo, relieve hasta el horizonte y un Sol que gira. Las montañas ya no saltan cuando te acercás.</li>
+      <li><b>Vuelo:</b> cada clase de nave vuela distinto. El caza va más rápido y el motor tarda mucho más en recalentar.</li>
+      <li><b>Avisos:</b> "Terreno adelante" ahora se ve a tiempo, y hay un aviso nuevo cuando el suelo está cerca.</li>
+      <li><b>Carrera:</b> anillos mucho más grandes, más fáciles de embocar.</li>
+      <li><b>Pantalla:</b> la noche es más clara, la barra de arriba se lee mejor y Rotar y Reparar están más lejos de Fuego.</li>
+    </ul>
+    <p class="fine">Lista completa en las <a href="{{RELEASES_URL}}">notas de cada versión</a>. <a href="anteriores/0.12.0/">Ver la página de la versión 0.12.0</a>.</p>
+  </div>
+
+  <h2>Antes y ahora</h2>
+  <p class="fine">Las mismas tres escenas que mostraba la página de la 0.12.0, sacadas de nuevo con la {{VERSION}} en el mismo lugar y con el Sol a una altura parecida.</p>
+  <div class="vs">
+    <div>
+      <div class="par">
+        <figure><img src="anteriores/0.12.0/img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
+        <figure><img src="img/despegue.jpg" width="1688" height="780" alt="Despegue en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+      </div>
+      <p>Despegue: la nave nueva, armada por piezas, y el mismo punto de partida ahora con costa, agua y arena.</p>
+    </div>
+    <div>
+      <div class="par">
+        <figure><img src="anteriores/0.12.0/img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
+        <figure><img src="img/combate.jpg" width="1688" height="780" alt="Zona normal en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+      </div>
+      <p>Zona normal: el desierto ahora tiene dunas y textura en vez de un color liso.</p>
+    </div>
+    <div>
+      <div class="par">
+        <figure><img src="anteriores/0.12.0/img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión 0.12.0" loading="lazy"><figcaption>0.12.0</figcaption></figure>
+        <figure><img src="img/defensas.jpg" width="1688" height="780" alt="Zona densa en la versión {{VERSION}}" loading="lazy"><figcaption>{{VERSION}}</figcaption></figure>
+      </div>
+      <p>Zona densa: con el planeta seis veces más grande, el horizonte queda lejos y plano en vez de curvarse justo adelante.</p>
+    </div>
   </div>
 
   <h2>Cómo instalarla</h2>
@@ -149,6 +200,8 @@ footer{margin:44px 0 28px;padding-top:16px;border-top:1px solid var(--line);font
           <dt>Espacio</dt><dd>Elegir el blanco</dd>
           <dt>Shift</dt><dd>Turbo</dd>
           <dt>Rueda</dt><dd>Empuje</dd>
+          <dt>R</dt><dd>Reparar</dd>
+          <dt>C</dt><dd>Cámara</dd>
           <dt>Esc</dt><dd>Pausa y ajustes</dd>
         </dl>
         <p class="fine">También anda con mando de Xbox o PlayStation. Todo se puede reasignar en Ajustes.</p>
@@ -162,6 +215,8 @@ footer{margin:44px 0 28px;padding-top:16px;border-top:1px solid var(--line);font
     <div class="card"><h3>Supervivencia</h3><p>Oleadas cada vez más grandes, con una nave nodriza cada cinco.</p></div>
     <div class="card"><h3>Vuelo libre</h3><p>Recorré el planeta; los enemigos aparecen al azar.</p></div>
     <div class="card"><h3>Carrera</h3><p>12 anillos contra reloj.</p></div>
+    <div class="card"><h3>Batalla campal</h3><p>Tres bandos y sesenta naves peleando a la vez. Nueva.</p></div>
+    <div class="card"><h3>Historia</h3><p>La primera misión de la campaña, con tu escuadrón. Vienen más.</p></div>
   </div>
   <p class="facts">Cuatro dificultades, de vidas infinitas a una sola. Cazas, interceptores, drones, torretas, lanzamisiles y una nodriza enorme. Se juega con la pantalla táctil, teclado y mouse, o mando.</p>
 

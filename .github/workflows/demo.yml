@@ -2,8 +2,8 @@
 # - Cada vez que se sube algo a main: arma los dos y los deja en Actions → la corrida → "Artifacts".
 # - Con una etiqueta de versión (v0.12.0, v0.13.0…): además publica una versión en Releases, para compartir.
 # - A mano (Actions → "Armar la demo" → Run workflow): arma y publica la versión de package.json en Releases.
-#   Se puede correr sobre cualquier rama. Con "publicar" apagado solo arma (queda en Artifacts); con "pagina"
-#   apagado publica la versión pero no toca la página de descarga.
+#   Se puede correr sobre cualquier rama. Con "publicar" apagado no toca Releases (queda en Artifacts); con "pagina"
+#   apagado no toca la página de descarga. Con solo "pagina" prendido se actualiza la página sin volver a subir la versión.
 #   Si esa versión ya estaba publicada, reemplaza los archivos (sirve después de cargar las variables de abajo).
 #   Al publicar, también actualiza la página de descarga (GitHub Pages). Hay que activarla una vez:
 #   Settings → Pages → Source: "GitHub Actions".
@@ -137,7 +137,7 @@ jobs:
           fi
 
       - name: Armar la página de descarga
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publicar && inputs.pagina)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.pagina)
         run: node scripts/pagina.mjs --apk salida/delta-uno.apk --pc salida/delta-uno-pc.zip
         env:
           VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
@@ -145,14 +145,14 @@ jobs:
           VITE_FEEDBACK_URL: ${{ vars.FEEDBACK_URL }}
 
       - uses: actions/upload-pages-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publicar && inputs.pagina)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.pagina)
         with:
           path: dist-pagina
 
   # Publica la página de descarga en https://<usuario>.github.io/<repo>/
   pagina:
     needs: armar
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publicar && inputs.pagina)
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.pagina)
     runs-on: ubuntu-latest
     permissions:
       pages: write
